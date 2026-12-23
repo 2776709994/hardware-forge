@@ -1,0 +1,9 @@
+node_modules/
+dist/
+shots/
+release/
+.iga/
+*.log
+__pycache__/
+*.pyc
+.DS_Store

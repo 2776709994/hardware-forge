@@ -1,0 +1,34 @@
+{
+  "name": "hardware-forge",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "造机台 Hardware Forge —— 一句话造硬件 · 桌面小设备仿真与烧录台",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@fontsource/chakra-petch": "^5.2.5",
+    "@fontsource/jetbrains-mono": "^5.2.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "4.4.1",
+    "jsdom": "^26.1.0",
+    "playwright": "^1.52.0",
+    "typescript": "5.8.3",
+    "vite": "6.3.5",
+    "vite-plugin-singlefile": "2.3.0",
+    "vitest": "^3.2.0"
+  }
+}
