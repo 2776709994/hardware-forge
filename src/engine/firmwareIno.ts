@@ -191,7 +191,7 @@ void readSensors(uint32_t now) {
     float h = dht.readHumidity();
     float t = dht.readTemperature();
     if (isnan(h) || isnan(t)) {
-      faultCount = faultCount < 255 ? faultCount + 1 : 255; // 保留旧值防误报
+      faultCount = faultCount < 3 ? faultCount + 1 : 3; // 保留旧值防误报
     } else {
       curRh = (int)(h + 0.5f);
       curTemp = (int)(t + 0.5f);
@@ -367,12 +367,13 @@ void renderOled() {
   ` : T === 'soil_alarm' ? `
   snprintf(l0, sizeof(l0), "%s", state == ST_SENS_FAULT ? "SOIL FAULT" : "SOIL GUARD");
   snprintf(l1, sizeof(l1), "SOIL %d%%", curSoil);
-  if (state == ST_SENS_FAULT) snprintf(l2, sizeof(l2), "ERR %d/3 RETRY", (int)faultCount);
+  if (state == ST_SENS_FAULT) snprintf(l2, sizeof(l2), "ERR %d/3", (int)faultCount);
   else if (state == ST_ALERT) {
     if (recoveryMs > 0) { int t10 = (int)(recoveryMs / 100UL); snprintf(l2, sizeof(l2), "HOLD %d.%dS", t10 / 10, t10 % 10); }
     else snprintf(l2, sizeof(l2), "DRY WATER NOW");
   } else snprintf(l2, sizeof(l2), "TH<%d%% CLR>%d", cfg_soil, cfg_soil + cfg_hyst);
-  if (mutedUser) snprintf(l3, sizeof(l3), "BUZ:MUTE LED:ON");
+  if (state == ST_SENS_FAULT) snprintf(l3, sizeof(l3), "CHECK WIRE");
+  else if (mutedUser) snprintf(l3, sizeof(l3), "BUZ:MUTE LED:ON");
   else if (pausedByUser) snprintf(l3, sizeof(l3), "PAUSED");
   else snprintf(l3, sizeof(l3), "%s", state == ST_ALERT ? "RED+BUZZER" : "MONITORING");
   prog = curSoil / 100.0f;

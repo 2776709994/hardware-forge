@@ -246,7 +246,7 @@ export class SimulatorEngine {
         this.eff = { ...this.sensors };
         this.faultCount = 0;
       } else {
-        this.faultCount = Math.min(9, this.faultCount + 1);
+        this.faultCount = Math.min(3, this.faultCount + 1);
       }
     }
 
@@ -562,15 +562,15 @@ export class SimulatorEngine {
     } else if (this.spec.template === 'soil_alarm') {
       lines[0] = this.mode === 'SENS_FAULT' ? 'SOIL FAULT' : 'SOIL GUARD';
       lines[1] = `SOIL ${Math.round(this.eff.soilPct)}%`;
-      lines[2] = this.mode === 'SENS_FAULT' ? `ERR ${this.faultCount}/3 RETRY` : this.mode === 'ALERT' ? (this.recoveryMs > 0 ? `HOLD ${(this.recoveryMs / 1000).toFixed(1)}S` : 'DRY WATER NOW') : `TH<${p.soilTh} CLR>${p.soilTh + p.hyst}`;
-      lines[3] = this.mutedUser ? 'BUZ:MUTE LED:ON' : this.mode === 'PAUSE' || (this.mode === 'IDLE' && this.pausedByUser) ? 'PAUSED' : this.mode === 'ALERT' ? 'RED+BUZZER' : 'MONITORING';
+      lines[2] = this.mode === 'SENS_FAULT' ? `ERR ${Math.min(3, this.faultCount)}/3` : this.mode === 'ALERT' ? (this.recoveryMs > 0 ? `HOLD ${(this.recoveryMs / 1000).toFixed(1)}S` : 'DRY WATER NOW') : `TH<${p.soilTh}% CLR>${p.soilTh + p.hyst}`;
+      lines[3] = this.mode === 'SENS_FAULT' ? 'CHECK WIRE' : this.mutedUser ? 'BUZ:MUTE LED:ON' : this.mode === 'PAUSE' || (this.mode === 'IDLE' && this.pausedByUser) ? 'PAUSED' : this.mode === 'ALERT' ? 'RED+BUZZER' : 'MONITORING';
       progress = clamp(this.eff.soilPct / 100, 0, 1);
       alertHighlight = this.mode === 'ALERT' || this.mode === 'SENS_FAULT';
     } else if (this.spec.template === 'comfort') {
       lines[0] = this.mode === 'SENS_FAULT' ? 'DHT FAULT' : 'AIR DHT22';
       lines[1] = `${Math.round(this.eff.tempC)}C ${Math.round(this.eff.rhPct)}%`;
       const reasons = this.comfortReasons(false);
-      lines[2] = this.mode === 'SENS_FAULT' ? `SENS ERR ${this.faultCount}/3` : this.mode === 'ALERT' ? (reasons[0] === '湿度过低' ? `HUM<${p.rhLo}% LOW` : reasons[0] === '温度过高' ? `TMP>${p.tempHi}C HOT` : reasons[0] === '湿度过高' ? `HUM>${p.rhHi}% WET` : 'CHECK AIR') : 'COMFORT OK';
+      lines[2] = this.mode === 'SENS_FAULT' ? `SENS ERR ${Math.min(3, this.faultCount)}/3` : this.mode === 'ALERT' ? (reasons[0] === '湿度过低' ? `HUM<${p.rhLo}% LOW` : reasons[0] === '温度过高' ? `TMP>${p.tempHi}C HOT` : reasons[0] === '湿度过高' ? `HUM>${p.rhHi}% WET` : 'CHECK AIR') : 'COMFORT OK';
       lines[3] = this.mutedUser ? 'BUZ:MUTE' : `R>${p.rhLo}% T<${p.tempHi}C`;
       progress = clamp(this.eff.rhPct / 100, 0, 1);
       alertHighlight = this.mode === 'ALERT' || this.mode === 'SENS_FAULT';

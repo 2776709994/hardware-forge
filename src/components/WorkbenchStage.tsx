@@ -182,7 +182,7 @@ export const WorkbenchStage: React.FC<Props> = ({
             </div>
             <div className="fault-controls">
               {snap.faultCount > 0 && sensors.sensorOnline === false && (
-                <span className="fault-count-badge">读取失败 {snap.faultCount}/3</span>
+                <span className="fault-count-badge">读取失败 {Math.min(3, snap.faultCount)}/3</span>
               )}
               <button
                 className={`btn btn-tiny ${sensors.sensorOnline ? 'btn-ghost' : 'btn-danger'}`}

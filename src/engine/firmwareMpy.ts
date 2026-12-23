@@ -299,7 +299,7 @@ def read_sensors(now):
         cur_light = clamp((raw - LDR_DARK_RAW) * 100 // (LDR_BRIGHT_RAW - LDR_DARK_RAW), 0, 100)`}
         fault_count = 0
     except OSError:
-        fault_count += 1  # 保留上次有效读数，禁止把异常值当 0 触发误报
+        fault_count = min(3, fault_count + 1)  # 保留上次有效读数，禁止把异常值当 0 误报
 
 
 ${T === 'comfort' ? `def comfort_bad(margin):
@@ -564,12 +564,12 @@ def render_oled(red_on):
     l0 = 'SOIL FAULT' if state == 'SENS_FAULT' else 'SOIL GUARD'
     l1 = 'SOIL %d%%' % cur_soil
     if state == 'SENS_FAULT':
-        l2 = 'ERR %d/3 RETRY' % fault_count
+        l2 = 'ERR %d/3' % fault_count
     elif state == 'ALERT':
         l2 = ('HOLD %.1fS' % (recovery_ms / 1000.0)) if recovery_ms > 0 else 'DRY WATER NOW'
     else:
         l2 = 'TH<%d%% CLR>%d' % (cfg['soil'], cfg['soil'] + cfg['hyst'])
-    l3 = 'BUZ:MUTE LED:ON' if muted_user else ('PAUSED' if paused_by_user else ('RED+BUZZER' if state == 'ALERT' else 'MONITORING'))
+    l3 = 'CHECK WIRE' if state == 'SENS_FAULT' else ('BUZ:MUTE LED:ON' if muted_user else ('PAUSED' if paused_by_user else ('RED+BUZZER' if state == 'ALERT' else 'MONITORING')))
     prog = clamp(cur_soil / 100.0, 0.0, 1.0)
     hi = state in ('ALERT', 'SENS_FAULT')
     ` : T === 'comfort' ? `
