@@ -191,7 +191,7 @@ export function buildWiring(spec: HardwareSpec): WiringItem[] {
   // Sensors
   if (spec.template === 'pomodoro') {
     push({ group: '传感器', module: '声音传感器 (LM393)', modulePin: 'VCC', boardPin: '3V3', wireColor: WIRE.vcc.color, colorHex: WIRE.vcc.hex, purpose: spec.board === 'esp32' ? '3.3V 供电使 AO 不超过 3.3V' : '3.3V 供电统一模拟参考', net: 'VCC_MIC', powerRole: 'vcc' });
-    push({ group: '传感器', module: '声音传感器 (LM393)', modulePin: 'AO', boardPin: p.sound, wireColor: WIRE.orange.color, colorHex: WIRE.orange.hex, purpose: '模拟音量采集（板载电位器调灵敏度）', net: 'MIC_AO', activeSignal: 'noiseActive', powerRole: 'signal' });
+    push({ group: '传感器', module: '声音传感器 (LM393)', modulePin: 'AO', boardPin: p.sound, wireColor: WIRE.orange.color, colorHex: WIRE.orange.hex, purpose: '交流波形采集（固件按 100ms 窗口峰峰值估算相对音量）', net: 'MIC_AO', activeSignal: 'noiseActive', powerRole: 'signal' });
     push({ group: '传感器', module: '声音传感器 (LM393)', modulePin: 'GND', boardPin: 'GND', wireColor: WIRE.gnd.color, colorHex: WIRE.gnd.hex, purpose: '共地', net: 'GND', powerRole: 'gnd' });
   } else if (spec.template === 'soil_alarm') {
     push({ group: '传感器', module: '电容式土壤湿度传感器', modulePin: 'VCC', boardPin: '3V3', wireColor: WIRE.vcc.color, colorHex: WIRE.vcc.hex, purpose: '3.3V 供电，禁止 5V 直接进 ADC', net: 'VCC_SOIL', powerRole: 'vcc' });
@@ -242,7 +242,7 @@ export function buildBom(spec: HardwareSpec): BomItem[] {
   }
 
   if (spec.template === 'pomodoro') {
-    items.push({ id: 'mic', name: '声音传感器模块', spec: '麦克风 LM393 模拟输出 AO（带灵敏度电位器）', qty: 1, unitPrice: 3.8, keyword: '声音传感器模块 LM393 AO 模拟', note: '接 AO 模拟脚；用于相对音量阈值提醒，非精密声级计', essential: true });
+    items.push({ id: 'mic', name: '声音传感器模块', spec: '麦克风 LM393 模拟输出 AO（4针带 AO 引脚）', qty: 1, unitPrice: 3.8, keyword: '声音传感器模块 LM393 AO 模拟', note: '只用 AO 脚（电位器仅调 DO 比较阈值，对 AO 无效）；固件用峰峰值估算相对音量，非精密声级计', essential: true });
   } else if (spec.template === 'soil_alarm') {
     items.push({ id: 'soil', name: '电容式土壤湿度传感器', spec: 'Capacitive Soil Moisture v1.2（防腐蚀）', qty: 1, unitPrice: 6.5, keyword: '电容式土壤湿度传感器 v1.2 模拟', note: '别买两针电阻式（几天就电解生锈）；首次用需标定干/湿 AD 值', essential: true });
   } else if (spec.template === 'comfort') {

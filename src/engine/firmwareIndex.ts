@@ -230,7 +230,7 @@ ${spec.lang === 'micropython' ? `
 3. Windows 双击运行 \`烧录固件.bat\`，按提示输入 COM 口号即可（Mac/Linux 用 \`bash flash.sh\` 并修改 PORT）。
 4. 手动方式（Thonny）：将 \`main.py\` 与 \`ssd1306.py\` 上传到 MicroPython 设备根目录后按复位键。
 5. 标定提示：
-${spec.template === 'soil_alarm' ? '- 在 `main.py` 中取消 `# print(\'SOIL_RAW\', raw)` 注释，分别记录探头在干空气和清水中的 read_u16() 值，填入 `SOIL_DRY_RAW` 与 `SOIL_WET_RAW` 后重新上传。' : spec.template === 'pomodoro' ? '- 声音模块为相对音量估算（非专业声级计），用手机分贝仪 App 对照校准 `MIC_QUIET_RAW` / `MIC_LOUD_RAW`，并旋转模块蓝色电位器调灵敏度。' : '- 上电后 OLED 无显示时检查 I2C 地址是否为 0x3C（部分模块为 0x3D，程序已做自动回退尝试）。'}
+${spec.template === 'soil_alarm' ? '- 在 `main.py` 中取消 `# print(\'SOIL_RAW\', raw)` 注释，分别记录探头在干空气和清水中的 read_u16() 值，填入 `SOIL_DRY_RAW` 与 `SOIL_WET_RAW` 后重新上传。' : spec.template === 'pomodoro' ? '- 声音模块 AO 是带直流偏置的交流波形，固件以 100ms 窗口峰峰值(Vpp)估算相对音量。取消 `main.py` 中 `# print(\'MIC_VPP\', vpp)` 注释，分别记录安静房间与拍掌时的 Vpp 填入 `MIC_VPP_QUIET` / `MIC_VPP_LOUD`。模块电位器只调 DO 阈值（本方案接 AO，不受电位器影响）。' : '- 上电后 OLED 无显示时检查 I2C 地址是否为 0x3C（部分模块为 0x3D，程序已做自动回退尝试）。'}
 ` : `
 1. 安装 Arduino IDE 2.x。
 2. 打开 \`${bundle.mainFileName}\`（若提示放入同名文件夹，点击确认）。

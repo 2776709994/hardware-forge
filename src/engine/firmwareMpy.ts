@@ -216,12 +216,36 @@ cur_light = 60
 cur_motion = 0
 pre_fault_state = 'IDLE'
 last_dht_read = time.ticks_ms() - 3000
+mic_min_v = 65535
+mic_max_v = 0
+last_mic_sample = time.ticks_ms()
+last_mic_win = time.ticks_ms()
+
+
+def poll_mic_window(now):
+    global mic_min_v, mic_max_v, last_mic_sample, last_mic_win, cur_noise, fault_count
+    if time.ticks_diff(now, last_mic_sample) >= 6:
+        last_mic_sample = now
+        raw = MIC_ADC.read_u16()
+        if raw < mic_min_v:
+            mic_min_v = raw
+        if raw > mic_max_v:
+            mic_max_v = raw
+    if time.ticks_diff(now, last_mic_win) >= 100:
+        last_mic_win = now
+        vpp = mic_max_v - mic_min_v
+        # print('MIC_VPP', vpp)  # 校准安静/吵闹 Vpp 时取消注释
+        mic_min_v = 65535
+        mic_max_v = 0
+        cur_noise = clamp(35 + (vpp - MIC_VPP_QUIET) * 60 // (MIC_VPP_LOUD - MIC_VPP_QUIET), 35, 100)
+        fault_count = 0
 
 # 标定常量（首次使用请按实测 AD 值修改；取消下方 print 注释可查看原始值）
 SOIL_DRY_RAW = ${spec.board === 'uno' ? '16000' : '42000'}   # 探头在空气中/完全干燥时的 read_u16()
 SOIL_WET_RAW = ${spec.board === 'uno' ? '45000' : '18000'}   # 探头浸入清水时的 read_u16()
-MIC_QUIET_RAW = 14000
-MIC_LOUD_RAW = 52000
+# 注意：LM393 麦克风模块 AO 是带直流偏置的交流波形，必须测短窗口峰峰值(Vpp)而非单点值！
+MIC_VPP_QUIET = 2500    # 安静房间典型 100ms 峰峰值（按 read_u16 量程）
+MIC_VPP_LOUD = 22000    # 明显吵闹典型 100ms 峰峰值
 LDR_DARK_RAW = 8000
 LDR_BRIGHT_RAW = 58000
 
@@ -285,9 +309,7 @@ def read_sensors(now):
         return
     last_poll = now
     try:
-        ${T === 'pomodoro' ? `raw = MIC_ADC.read_u16()
-        # print('MIC_RAW', raw)  # 校准时取消注释
-        cur_noise = clamp(35 + (raw - MIC_QUIET_RAW) * 65 // (MIC_LOUD_RAW - MIC_QUIET_RAW), 35, 105)` : T === 'soil_alarm' ? `raw = SOIL_ADC.read_u16()
+        ${T === 'pomodoro' ? `pass  # 麦克风由 poll_mic_window 以 100ms 峰峰值窗口采集` : T === 'soil_alarm' ? `raw = SOIL_ADC.read_u16()
         # print('SOIL_RAW', raw)  # 校准时取消注释
         pct = (SOIL_DRY_RAW - raw) * 100 // (SOIL_DRY_RAW - SOIL_WET_RAW)
         cur_soil = clamp(pct, 0, 100)` : T === 'comfort' ? `if time.ticks_diff(now, last_dht_read) >= 2000:
@@ -649,7 +671,7 @@ def main():
             if b.pressed():
                 press_btn(i)
 
-        tick_logic(dt)
+        ${T === 'pomodoro' ? 'poll_mic_window(now)\n        ' : ''}tick_logic(dt)
         red_on, green_pwm, buzz_on = compute_outputs(now, dt)
 
         led_r.value(1 if red_on else 0)

@@ -13,10 +13,11 @@ export function generateArduino(spec: HardwareSpec): string {
   const uno = spec.board === 'uno';
 
   const P = (pin: string) => cppPin(pin);
-  const dryRaw = uno ? 650 : 2900;
-  const wetRaw = uno ? 280 : 1250;
-  const micQuiet = uno ? 180 : 1400;
-  const micLoud = uno ? 800 : 3800;
+  // Uno 上土壤探头 3.3V 供电 AO<=3.0V，在 5V 10bit ADC 下干/湿参考约 620/240
+  const dryRaw = uno ? 620 : 2900;
+  const wetRaw = uno ? 240 : 1250;
+  const micVppQuiet = uno ? 35 : 2500;
+  const micVppLoud = uno ? 520 : 22000;
   const ldrDark = uno ? 180 : 1200;
   const ldrB = uno ? 900 : 3800;
 
@@ -105,6 +106,8 @@ RunState preFaultState = ST_IDLE;
 uint8_t faultCount = 0;
 
 int curNoise = 45, curSoil = 50, curRh = 50, curTemp = 25, curLight = 60, curMotion = 0;
+int micMinV = ${uno ? 1023 : 4095}, micMaxV = 0;
+uint32_t lastMicSample = 0, lastMicWin = 0;
 uint32_t noiseHighMs = 0, noiseClearMs = 0;
 bool noiseAlert = false;
 uint32_t noiseSuppressMs = 0;
@@ -176,10 +179,7 @@ void readSensors(uint32_t now) {
   if (!timeUp(now, lastPoll, period)) return;
   lastPoll = now;
   ${T === 'pomodoro' ? `
-  int raw = analogRead(PIN_MIC);
-  int db = 35 + (int)((long)(raw - ${micQuiet}) * 65L / (${micLoud} - ${micQuiet}));
-  curNoise = clampI(db, 35, 105);
-  faultCount = 0;
+  // 麦克风交流幅值由 pollMicWindow 以 100ms 峰峰值窗口处理，单点采样会误读直流偏置
   ` : T === 'soil_alarm' ? `
   int raw = analogRead(PIN_SOIL);
   int pct = (int)((long)(${dryRaw} - raw) * 100L / (${dryRaw} - ${wetRaw}));
@@ -206,6 +206,28 @@ void readSensors(uint32_t now) {
   faultCount = 0;
   `}
 }
+
+${T === 'pomodoro' ? `// LM393 AO 是带直流偏置的交流波形：以 5ms 间隔采点，每 100ms 计算峰峰值(Vpp)估算相对音量。
+// 注：模块电位器只调 DO 比较器阈值，不影响 AO 幅值。
+void pollMicWindow(uint32_t now) {
+  if (now - lastMicSample >= 5) {
+    lastMicSample = now;
+    int raw = analogRead(PIN_MIC);
+    if (raw < micMinV) micMinV = raw;
+    if (raw > micMaxV) micMaxV = raw;
+  }
+  if (now - lastMicWin >= 100) {
+    lastMicWin = now;
+    int vpp = micMaxV - micMinV;
+    // Serial.println(vpp);  // 校准时取消注释观察安静/吵闹 Vpp
+    micMinV = ${uno ? 1023 : 4095};
+    micMaxV = 0;
+    long mapped = 35L + (long)(vpp - ${micVppQuiet}) * 60L / (${micVppLoud} - ${micVppQuiet});
+    curNoise = clampI((int)mapped, 35, 100);
+    faultCount = 0;
+  }
+}
+` : ''}
 
 bool comfortBad(bool margin) {
   int m = margin ? 2 : 0;
@@ -500,7 +522,8 @@ void setup() {
   ${buzz ? 'pinMode(PIN_BUZ, OUTPUT); digitalWrite(PIN_BUZ, LOW);' : ''}
   for (uint8_t i = 0; i < 4; i++) pinMode(BTN_PINS[i], INPUT_PULLUP);
   ${T === 'night_light' ? 'pinMode(PIN_PIR, INPUT);' : ''}
-  ${!uno ? 'analogReadResolution(12);' : ''}
+  ${!uno ? `analogReadResolution(12);
+  ${T === 'pomodoro' ? 'analogSetPinAttenuation(PIN_MIC, 11);' : T === 'soil_alarm' ? 'analogSetPinAttenuation(PIN_SOIL, 11);' : T === 'night_light' ? 'analogSetPinAttenuation(PIN_LDR, 11);' : '// DHT22 is digital'}` : ''}
   ${uno ? 'Wire.begin();' : 'Wire.begin(PIN_SDA, PIN_SCL);'}
   Wire.setClock(400000);
   if (!oled.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
@@ -545,7 +568,7 @@ void loop() {
     }
   }
 
-  tickLogic(dtMs);
+  ${T === 'pomodoro' ? 'pollMicWindow(now);\n  ' : ''}tickLogic(dtMs);
   bool redOn; float greenPwm; bool buzzOn;
   computeOutputs(now, dtMs, redOn, greenPwm, buzzOn);
 
