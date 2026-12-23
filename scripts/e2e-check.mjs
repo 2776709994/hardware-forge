@@ -23,7 +23,7 @@ async function test(name, fn) {
   }
 }
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const browser = await chromium.launch({ channel: 'chrome', headless: true, args: process.env.NO_PROXY === '1' ? ['--no-proxy-server'] : [] });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
 
 async function newPage() {
